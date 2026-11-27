@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crop Recommendation System</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 2rem auto; padding: 0 1rem; background: #f3f8f1; color: #1e2b1e; }
+  h1 { color: #2e6b2e; font-size: 1.5rem; }
+  form { background: #fff; padding: 1rem; border-radius: 10px; display: grid; gap: .7rem; }
+  label { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; }
+  select, input { padding: .5rem; border: 1px solid #b9cdb6; border-radius: 6px; font-size: 1rem; }
+  button { padding: .7rem; background: #2e6b2e; color: #fff; border: 0; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+  .card { background: #fff; border-radius: 8px; padding: .6rem .8rem; margin: .6rem 0; }
+  .top { display: grid; grid-template-columns: 90px 1fr 45px; align-items: center; gap: .5rem; }
+  .bar { background: #dfe9dc; border-radius: 6px; height: 16px; overflow: hidden; }
+  .bar div { background: #4c9a4c; height: 100%; }
+  .tags { margin-top: .4rem; font-size: .8rem; display: flex; gap: .4rem; flex-wrap: wrap; }
+  .tags span { padding: 2px 8px; border-radius: 10px; }
+  .y { background: #d8efd5; color: #1d5a1d; } .n { background: #f6dcdc; color: #8a2323; }
+</style>
+</head>
+<body>
+<h1>🌾 Crop Recommendation System</h1>
+<form id="f">
+  <label>Soil type
+    <select id="soil"><option>loamy</option><option>clay</option><option>sandy</option><option>black</option><option>red</option></select></label>
+  <label>Season
+    <select id="season"><option value="kharif">Kharif (Jun–Oct)</option><option value="rabi">Rabi (Nov–Mar)</option></select></label>
+  <label>Annual rainfall (mm)
+    <input id="rain" type="number" min="0" max="5000" value="800" required></label>
+  <label>Average temperature (°C)
+    <input id="temp" type="number" min="-10" max="50" value="28" required></label>
+  <label>Water availability
+    <select id="water"><option>low</option><option selected>medium</option><option>high</option></select></label>
+  <button type="submit">Recommend crops</button>
+</form>
+<div id="result"></div>
+<script>
+const FACTORS = ["Soil", "Season", "Rainfall", "Temperature", "Water"];
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = new URLSearchParams({ soil: soil.value, season: season.value,
+    rain: rain.value, temp: temp.value, water: water.value });
+  const out = document.getElementById("result");
+  try {
+    const res = await fetch("/api/recommend?" + q);
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    out.innerHTML = "<h3>Best matches</h3>" + data.map(c => `
+      <div class="card">
+        <div class="top"><b>${c.name}</b><div class="bar"><div style="width:${c.score}%"></div></div><span>${c.score}%</span></div>
+        <div class="tags">${c.ok.map((v, i) => `<span class="${v ? "y" : "n"}">${v ? "✓" : "✗"} ${FACTORS[i]}</span>`).join("")}</div>
+      </div>`).join("");
+  } catch { out.textContent = "Could not get recommendations. Is the Java server running?"; }
+});
+</script>
+</body>
+</html>
